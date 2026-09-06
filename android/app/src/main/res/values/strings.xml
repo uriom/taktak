@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Вайбкодер</string>
+    <string name="title_activity_main">Вайбкодер</string>
+    <string name="package_name">app.vibecoder.idle</string>
+    <string name="custom_url_scheme">app.vibecoder.idle</string>
+</resources>

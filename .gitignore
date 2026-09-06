@@ -1,0 +1,32 @@
+# Зависимости и сборка
+node_modules/
+dist/
+*.log
+
+# Платформы (генерируемые артефакты игнорируются в android/.gitignore и ios/.gitignore)
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+ios/App/App/public/
+ios/App/Pods/
+ios/DerivedData/
+
+# Релизная подпись — никогда не коммитить
+android/keystore.properties
+android/*.jks
+android/*.keystore
+
+# Служебное
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Собранные бинарники (для релиза используйте GitHub Releases)
+*.apk
+*.aab
+
+# Разбор референсного APK (чужой код — в репозиторий не публикуем)
+bums.apk
+bums-ref/
+bums-listing.txt
