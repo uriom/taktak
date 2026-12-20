@@ -55,9 +55,13 @@ async def health_loop(db: Database, notifier: Notifier, poller: Poller) -> None:
     while True:
         await asyncio.sleep(60)
         logger.info(
-            "health: sources=%s filters=%s detected=%s sent=%s queue=%s errors=%s",
-            len(poller._source_tasks),
-            poller._matcher.size,
+            "health: sources=%s rate=%.2f rps cooldown=%.0fs requests=%s 429=%s "
+            "detected=%s sent=%s queue=%s errors=%s",
+            poller.source_count,
+            poller.budget.rate,
+            poller.budget.cooldown_left,
+            poller.budget.stats.requests,
+            poller.budget.stats.rate_limited,
             poller.detected,
             notifier.stats.sent,
             notifier.queue_size,
@@ -85,7 +89,7 @@ async def run() -> None:
             "Accept-Language": "ru-RU,ru;q=0.9",
         },
     )
-    client = KufarClient(session, max_rps=settings.max_rps)
+    client = KufarClient(session)
     matcher = Matcher()
 
     bot = Bot(token=settings.bot_token, default=DefaultBotProperties(parse_mode="HTML"))

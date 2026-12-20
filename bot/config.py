@@ -70,8 +70,14 @@ class Settings:
     db_path: Path
     whitelist_only: bool
     poll_interval_ms: int
-    safety_interval_s: int
+    min_interval_ms: int
+    max_interval_ms: int
+    start_rps: float
+    min_rps: float
     max_rps: float
+    cooldown_s: float
+    forbidden_cooldown_s: float
+    rate_increase_s: float
     tail_enabled: bool
     tail_interval_ms: int
     http_timeout: float
@@ -96,9 +102,15 @@ def load_settings() -> Settings:
         admin_ids=_ids("ADMIN_IDS"),
         db_path=db_path,
         whitelist_only=_bool("WHITELIST_ONLY", True),
-        poll_interval_ms=_int("POLL_INTERVAL_MS", 500, minimum=100),
-        safety_interval_s=_int("SAFETY_INTERVAL_S", 5, minimum=0),
-        max_rps=_float("MAX_RPS", 4.0, minimum=0.2),
+        poll_interval_ms=_int("POLL_INTERVAL_MS", 1000, minimum=100),
+        min_interval_ms=_int("MIN_INTERVAL_MS", 400, minimum=100),
+        max_interval_ms=_int("MAX_INTERVAL_MS", 5000, minimum=500),
+        start_rps=_float("START_RPS", 1.0, minimum=0.1),
+        min_rps=_float("MIN_RPS", 0.5, minimum=0.1),
+        max_rps=_float("MAX_RPS", 3.0, minimum=0.1),
+        cooldown_s=_float("COOLDOWN_S", 60.0, minimum=1.0),
+        forbidden_cooldown_s=_float("FORBIDDEN_COOLDOWN_S", 900.0, minimum=60.0),
+        rate_increase_s=_float("RATE_INCREASE_S", 600.0, minimum=60.0),
         tail_enabled=_bool("TAIL_ENABLED", False),
         tail_interval_ms=_int("TAIL_INTERVAL_MS", 400, minimum=100),
         http_timeout=_float("HTTP_TIMEOUT", 6.0, minimum=1.0),

@@ -32,9 +32,15 @@ def settings(tmp_path) -> Settings:
         admin_ids=(1,),
         db_path=Path(tmp_path / "test.db"),
         whitelist_only=True,
-        poll_interval_ms=500,
-        safety_interval_s=0,
-        max_rps=4,
+        poll_interval_ms=1000,
+        min_interval_ms=400,
+        max_interval_ms=5000,
+        start_rps=1.0,
+        min_rps=0.5,
+        max_rps=3.0,
+        cooldown_s=60,
+        forbidden_cooldown_s=900,
+        rate_increase_s=600,
         tail_enabled=False,
         tail_interval_ms=400,
         http_timeout=5,
@@ -94,3 +100,58 @@ async def test_handle_dedupes_and_claims_once(db, settings):
     assert poller.detected == 1
     assert poller.matched == 2
     assert await db.ad_count() == 1
+
+
+class FakeClient:
+    def __init__(self, ads=None, error=None) -> None:
+        self.ads = ads or []
+        self.error = error
+        self.calls = 0
+
+    async def search(self, category_id, region_id=0, *, size=10, etag=None):
+        from bot.kufar import SearchResult
+
+        self.calls += 1
+        if self.error is not None:
+            raise self.error
+        return SearchResult(self.ads)
+
+
+async def test_interval_speeds_up_on_new_ads_and_slows_when_empty(db, settings):
+    from bot.kufar import SearchResult
+    from bot.poller import SourceState
+
+    matcher = Matcher()
+    matcher.rebuild([])
+    poller = Poller(
+        client=FakeClient([make_ad()]), db=db, matcher=matcher,
+        notifier=FakeNotifier(), settings=settings,
+    )
+    state = SourceState(row_id=1, category_id="17010", region_id=0, interval=1.0)
+
+    await poller._poll_once(state)
+    assert state.interval == pytest.approx(0.7)
+    assert state.hits == 1
+
+    poller._client = FakeClient([])
+    await poller._poll_once(state)
+    assert state.interval == pytest.approx(0.875)
+
+    assert isinstance(SearchResult([]), SearchResult)
+
+
+async def test_rate_limit_slows_source_and_budget(db, settings):
+    from bot.kufar import KufarRateLimited
+    from bot.poller import SourceState
+
+    poller = Poller(
+        client=FakeClient(error=KufarRateLimited(120)),
+        db=db, matcher=Matcher(), notifier=FakeNotifier(), settings=settings,
+    )
+    state = SourceState(row_id=1, category_id="17010", region_id=0, interval=1.0)
+
+    await poller._poll_once(state)
+    assert state.last_error == "429"
+    assert state.interval == pytest.approx(2.0)
+    assert poller.budget.rate == 0.5
+    assert poller.budget.cooldown_left > 0

@@ -79,7 +79,13 @@ async def send_stats(message: Message, db: Database, notifier: Notifier, poller:
         f"Отправлено: {stats.sent}\n"
         f"Фото: {stats.photos}\n"
         f"Ошибок: {stats.errors}\n"
-        f"Очередь: {notifier.queue_size}"
+        f"Очередь: {notifier.queue_size}\n\n"
+        f"<b>Темп запросов</b>\n"
+        f"Скорость: {poller.budget.rate:.2f} rps\n"
+        f"Запросов: {poller.budget.stats.requests}\n"
+        f"429: {poller.budget.stats.rate_limited}\n"
+        f"403: {poller.budget.stats.forbidden}\n"
+        f"Пауза: {poller.budget.cooldown_left:.0f} с"
     )
     if stats.last_error:
         text += f"\nПоследняя ошибка: <code>{html.escape(stats.last_error[:200])}</code>"
@@ -198,7 +204,10 @@ async def cb_health(
     idle = int(now - poller.last_ad_at) if poller.last_ad_at else None
     lines.append(
         f"\nПоследнее объявление: {'—' if idle is None else f'{idle} с назад'}\n"
-        f"Очередь: {notifier.queue_size}"
+        f"Очередь: {notifier.queue_size}\n"
+        f"Скорость: {poller.budget.rate:.2f} rps\n"
+        f"Пауза: {poller.budget.cooldown_left:.0f} с\n"
+        f"429: {poller.budget.stats.rate_limited}, 403: {poller.budget.stats.forbidden}"
     )
     await callback.message.answer("\n".join(lines), reply_markup=admin_menu())
 

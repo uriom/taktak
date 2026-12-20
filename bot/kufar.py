@@ -50,7 +50,19 @@ CONDITIONS: dict[str, str] = {"all": "любое", "new": "новое", "used": 
 
 
 class KufarError(RuntimeError):
-    """API ответил ошибкой после всех повторов."""
+    """API ответил ошибкой."""
+
+
+class KufarRateLimited(KufarError):
+    """429: площадка просит сбавить темп."""
+
+    def __init__(self, retry_after: float = 0.0) -> None:
+        super().__init__(f"rate limited (retry_after={retry_after:.0f}s)")
+        self.retry_after = retry_after
+
+
+class KufarForbidden(KufarError):
+    """401/403: доступ закрыт, нужен длинный кулдаун."""
 
 
 @dataclass(slots=True)
@@ -152,36 +164,29 @@ def parse_ad(raw: dict[str, Any]) -> Ad | None:
     )
 
 
-class RateLimiter:
-    """Простой лимитер: не чаще `rps` запросов в секунду на весь клиент."""
-
-    def __init__(self, rps: float) -> None:
-        self._min_interval = 1.0 / max(rps, 0.1)
-        self._lock = asyncio.Lock()
-        self._next_at = 0.0
-
-    async def wait(self) -> None:
-        async with self._lock:
-            now = time.monotonic()
-            if now < self._next_at:
-                await asyncio.sleep(self._next_at - now)
-                now = time.monotonic()
-            self._next_at = now + self._min_interval
+@dataclass(slots=True)
+class SearchResult:
+    ads: list[Ad]
+    cursor: str | None = None
+    etag: str | None = None
+    not_modified: bool = False
 
 
 class KufarClient:
-    def __init__(self, session: aiohttp.ClientSession, *, max_rps: float = 4.0) -> None:
+    """Тонкий клиент без собственных пауз: темп задаёт AdaptiveBudget."""
+
+    def __init__(self, session: aiohttp.ClientSession) -> None:
         self._session = session
-        self._limiter = RateLimiter(max_rps)
 
     async def search(
         self,
         category_id: str,
         region_id: int = 0,
         *,
-        size: int = 5,
+        size: int = 10,
         cursor: str | None = None,
-    ) -> tuple[list[Ad], str | None]:
+        etag: str | None = None,
+    ) -> SearchResult:
         params: dict[str, str] = {
             "size": str(size),
             "sort": "lst.d",
@@ -194,63 +199,69 @@ class KufarClient:
         if cursor:
             params["cursor"] = cursor
 
-        data = await self._get(SEARCH_URL, params)
+        headers = {"If-None-Match": etag} if etag else None
+        data, new_etag, status = await self._request(SEARCH_URL, params, headers=headers)
+        if status == 304:
+            return SearchResult([], cursor, etag, not_modified=True)
+
         ads: list[Ad] = []
-        for item in data.get("ads") or []:
+        for item in (data or {}).get("ads") or []:
             ad = parse_ad(item)
             if ad is not None:
                 ads.append(ad)
-        return ads, _next_cursor(data)
+        return SearchResult(ads, _next_cursor(data or {}), new_etag)
 
     async def item(self, ad_id: str) -> Ad | None:
         """Карточка по ID (лёгкий JSON). None, если объявления нет/ещё нет."""
-        data = await self._get(
+        data, _, _ = await self._request(
             ITEM_URL.format(ad_id=ad_id), {"lang": "ru"}, allow_404=True
         )
-        if data is None:
+        if not isinstance(data, dict):
             return None
         result = data.get("result")
         return parse_ad(result) if isinstance(result, dict) else None
 
-    async def _get(
+    async def _request(
         self,
         url: str,
         params: dict[str, str],
         *,
+        headers: dict[str, str] | None = None,
         allow_404: bool = False,
-        attempts: int = 3,
-    ) -> dict[str, Any] | None:
+    ) -> tuple[dict[str, Any] | None, str | None, int]:
         last_error: Exception | None = None
-        for attempt in range(attempts):
-            await self._limiter.wait()
+        for attempt in range(2):
             try:
-                async with self._session.get(url, params=params) as response:
-                    if response.status == 404 and allow_404:
-                        return None
-                    if response.status == 429:
-                        retry_after = _retry_after(response.headers)
-                        logger.warning("429 from %s, sleep %.1fs", url, retry_after)
-                        await asyncio.sleep(retry_after)
+                async with self._session.get(url, params=params, headers=headers) as response:
+                    status = response.status
+                    if status == 304:
+                        return None, None, 304
+                    if status == 404 and allow_404:
+                        return None, None, 404
+                    if status == 429:
+                        raise KufarRateLimited(_retry_after(response.headers))
+                    if status in (401, 403):
+                        raise KufarForbidden(f"HTTP {status} for {url}")
+                    if status >= 500:
+                        last_error = KufarError(f"HTTP {status} for {url}")
+                        await asyncio.sleep(0.3)
                         continue
-                    if response.status >= 500:
-                        last_error = KufarError(f"HTTP {response.status}")
-                        await asyncio.sleep(0.4 * (attempt + 1) + random.random() * 0.2)
-                        continue
-                    if response.status != 200:
-                        raise KufarError(f"HTTP {response.status} for {url}")
-                    return await response.json(content_type=None)
+                    if status != 200:
+                        raise KufarError(f"HTTP {status} for {url}")
+                    etag = response.headers.get("ETag")
+                    return await response.json(content_type=None), etag, 200
             except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
                 last_error = exc
-                await asyncio.sleep(0.3 * (attempt + 1) + random.random() * 0.2)
+                await asyncio.sleep(0.3)
         raise KufarError(f"request failed: {url}: {last_error}")
 
 
 def _retry_after(headers: Any) -> float:
     raw = headers.get("Retry-After", "")
     try:
-        return min(float(raw), 30.0)
+        return min(max(float(raw), 0.0), 300.0)
     except (TypeError, ValueError):
-        return 2.0
+        return 0.0
 
 
 def _next_cursor(data: dict[str, Any]) -> str | None:
