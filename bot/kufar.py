@@ -121,7 +121,11 @@ def parse_ad(raw: dict[str, Any]) -> Ad | None:
 
     remuneration = str(_param(params, "remuneration_type").get("v") or raw.get("remuneration_type") or "")
     if price_byn > 0:
-        price_text = f"{price_byn // 100:,}".replace(",", " ") + " р."
+        rubles, kopecks = divmod(price_byn, 100)
+        price_text = f"{rubles:,}".replace(",", " ")
+        if kopecks:
+            price_text += f",{kopecks:02d}"
+        price_text += " р."
     elif remuneration == "2":
         price_text = "Бесплатно"
     else:
