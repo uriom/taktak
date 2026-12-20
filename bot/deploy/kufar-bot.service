@@ -1,0 +1,24 @@
+[Unit]
+Description=Kufar notifier bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kufar
+Group=kufar
+WorkingDirectory=/opt/kufar-bot
+EnvironmentFile=/opt/kufar-bot/bot/.env
+ExecStart=/opt/kufar-bot/.venv/bin/python -m bot
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+KillSignal=SIGINT
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/kufar-bot/bot/data /opt/kufar-bot/logs
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target
