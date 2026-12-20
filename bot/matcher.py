@@ -33,7 +33,8 @@ class Filter:
     price_min: int  # рубли
     price_max: int  # рубли
     condition: str  # all | new | used
-    with_photo: bool
+    with_photo: bool  # только объявления с фото
+    send_photos: bool  # присылать фото в уведомлении
     delivery_only: bool
 
 
@@ -49,6 +50,7 @@ def filter_from_row(row: Any) -> Filter:
         price_max=int(row["price_max"] or 0),
         condition=str(row["condition"] or "all"),
         with_photo=bool(row["with_photo"]),
+        send_photos=bool(row["send_photos"]),
         delivery_only=bool(row["delivery_only"]),
     )
 
@@ -88,8 +90,13 @@ class Matcher:
             return False
         if item.region_id and ad.region_id != item.region_id:
             return False
-        if item.city and item.city not in normalize(ad.city):
-            return False
+        if item.city:
+            # В выдаче `area` — это район («Ленинский»), а не город. Поэтому
+            # «Минск» должен совпадать и с районом, и с названием региона.
+            city = normalize(ad.city)
+            region = normalize(ad.region_name)
+            if item.city not in city and item.city not in region:
+                return False
         if item.with_photo and not ad.image_url:
             return False
         if item.delivery_only and not ad.has_delivery:

@@ -13,7 +13,9 @@ class FakeNotifier:
     def __init__(self) -> None:
         self.items: list[tuple[int, str, int]] = []
 
-    async def enqueue(self, user_id: int, ad: Ad, filter_id: int) -> None:
+    async def enqueue(
+        self, user_id: int, ad: Ad, filter_id: int, send_photos: bool = True
+    ) -> None:
         self.items.append((user_id, ad.ad_id, filter_id))
 
 

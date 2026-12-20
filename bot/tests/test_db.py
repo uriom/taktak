@@ -65,3 +65,28 @@ async def test_meta_roundtrip(db):
     assert await db.meta_get("tail_head") == "1101920187"
     await db.meta_set("tail_head", "1101920188")
     assert await db.meta_get("tail_head") == "1101920188"
+
+
+async def test_migration_adds_send_photos(tmp_path):
+    import sqlite3
+
+    from bot.db import Database
+
+    path = tmp_path / "old.db"
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "CREATE TABLE filters (id INTEGER PRIMARY KEY, user_id INTEGER, category_id TEXT,"
+        " keywords TEXT, region_id INTEGER, city TEXT, price_min INTEGER, price_max INTEGER,"
+        " condition TEXT, with_photo INTEGER, delivery_only INTEGER, is_active INTEGER)"
+    )
+    conn.commit()
+    conn.close()
+
+    database = Database(path)
+    await database.connect()
+    try:
+        cursor = await database.db.execute("PRAGMA table_info(filters)")
+        columns = {row["name"] for row in await cursor.fetchall()}
+        assert "send_photos" in columns
+    finally:
+        await database.close()

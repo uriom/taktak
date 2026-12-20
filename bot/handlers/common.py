@@ -65,6 +65,7 @@ def describe_filter(row) -> str:
         parts.append("♻️ только б/у")
     if row["delivery_only"]:
         parts.append("📦 с доставкой")
+    parts.append("🖼 фото" if row["send_photos"] else "🚫 без фото")
     status = "✅ включён" if row["is_active"] else "⏸ пауза"
     parts.append(status)
     return " · ".join(parts)

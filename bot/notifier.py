@@ -33,6 +33,7 @@ class Item:
     user_id: int
     ad: Ad
     filter_id: int
+    send_photos: bool = True
     attempts: int = 0
 
 
@@ -66,9 +67,11 @@ class Notifier:
     def queue_size(self) -> int:
         return self._queue.qsize()
 
-    async def enqueue(self, user_id: int, ad: Ad, filter_id: int) -> None:
+    async def enqueue(
+        self, user_id: int, ad: Ad, filter_id: int, send_photos: bool = True
+    ) -> None:
         try:
-            self._queue.put_nowait(Item(user_id, ad, filter_id))
+            self._queue.put_nowait(Item(user_id, ad, filter_id, send_photos))
         except asyncio.QueueFull:
             logger.warning("Notify queue is full, dropping ad %s for %s", ad.ad_id, user_id)
 
@@ -164,7 +167,7 @@ class Notifier:
             return
 
         self.stats.sent += 1
-        if item.ad.image_url:
+        if item.send_photos and item.ad.image_url:
             try:
                 self._photo_queue.put_nowait(item)
             except asyncio.QueueFull:
