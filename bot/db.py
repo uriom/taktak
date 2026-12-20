@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS filters (
     price_min     INTEGER NOT NULL DEFAULT 0,
     price_max     INTEGER NOT NULL DEFAULT 0,
     condition     TEXT    NOT NULL DEFAULT 'all',
-    with_photo    INTEGER NOT NULL DEFAULT 1,
+    with_photo    INTEGER NOT NULL DEFAULT 0,
+    send_photos   INTEGER NOT NULL DEFAULT 1,
     delivery_only INTEGER NOT NULL DEFAULT 0,
     is_active     INTEGER NOT NULL DEFAULT 1,
     created_at    TEXT    NOT NULL,
@@ -102,7 +103,22 @@ class Database:
         await self._db.execute("PRAGMA synchronous=NORMAL")
         await self._db.execute("PRAGMA busy_timeout=3000")
         await self._db.executescript(SCHEMA)
+        await self._migrate()
         await self._db.commit()
+
+    async def _migrate(self) -> None:
+        """Догоняем схему для баз, созданных прошлыми версиями."""
+        cursor = await self.db.execute("PRAGMA table_info(filters)")
+        columns = {row["name"] for row in await cursor.fetchall()}
+        await cursor.close()
+        if "send_photos" not in columns:
+            await self.db.execute(
+                "ALTER TABLE filters ADD COLUMN send_photos INTEGER NOT NULL DEFAULT 1"
+            )
+            # Раньше фильтр «только с фото» был включён по умолчанию и молча
+            # отбрасывал объявления без картинки. Выключаем для старых строк.
+            await self.db.execute("UPDATE filters SET with_photo = 0")
+            logger.info("migration: filters.send_photos added, with_photo reset")
 
     async def close(self) -> None:
         if self._db is not None:
@@ -182,15 +198,16 @@ class Database:
         price_min: int,
         price_max: int,
         condition: str = "all",
-        with_photo: bool = True,
+        with_photo: bool = False,
+        send_photos: bool = True,
         delivery_only: bool = False,
     ) -> int:
         cursor = await self.db.execute(
             """
             INSERT INTO filters (user_id, category_id, keywords, region_id, city,
                                  price_min, price_max, condition, with_photo,
-                                 delivery_only, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                 send_photos, delivery_only, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 user_id,
@@ -202,6 +219,7 @@ class Database:
                 price_max,
                 condition,
                 int(with_photo),
+                int(send_photos),
                 int(delivery_only),
                 utcnow(),
             ),
@@ -262,6 +280,10 @@ class Database:
         await self.db.commit()
         row = await self._fetchone("SELECT is_active FROM sources WHERE id = ?", (source_id,))
         return bool(row and row["is_active"])
+
+    async def delete_source(self, source_id: int) -> None:
+        await self.db.execute("DELETE FROM sources WHERE id = ?", (source_id,))
+        await self.db.commit()
 
     async def mark_source_polled(self, source_id: int, error: str | None = None) -> None:
         await self.db.execute(

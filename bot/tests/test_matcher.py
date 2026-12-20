@@ -35,6 +35,7 @@ def make_filter(**overrides) -> Filter:
         price_max=0,
         condition="all",
         with_photo=False,
+        send_photos=True,
         delivery_only=False,
     )
     base.update(overrides)
@@ -74,14 +75,24 @@ def test_category_index():
         [
             {"id": 1, "user_id": 1, "category_id": "17010", "keywords": "", "region_id": 0,
              "city": "", "price_min": 0, "price_max": 0, "condition": "all",
-             "with_photo": 0, "delivery_only": 0},
+             "with_photo": 0, "send_photos": 1, "delivery_only": 0},
             {"id": 2, "user_id": 2, "category_id": "1010", "keywords": "", "region_id": 0,
              "city": "", "price_min": 0, "price_max": 0, "condition": "all",
-             "with_photo": 0, "delivery_only": 0},
+             "with_photo": 0, "send_photos": 1, "delivery_only": 0},
             {"id": 3, "user_id": 3, "category_id": "", "keywords": "iphone", "region_id": 0,
              "city": "", "price_min": 0, "price_max": 0, "condition": "all",
-             "with_photo": 0, "delivery_only": 0},
+             "with_photo": 0, "send_photos": 1, "delivery_only": 0},
         ]
     )
     matched = matcher.match(ad())
     assert {item.id for item in matched} == {1, 3}
+
+
+def test_city_matches_region_or_district():
+    # В выдаче area — район («Ленинский»), а пользователь пишет «Минск».
+    item = make_filter(city="минск", region_id=7)
+    assert Matcher.matches(item, ad(city="Ленинский", region_id=7))
+
+    item = make_filter(city="бобруйск", region_id=0)
+    assert Matcher.matches(item, ad(city="Бобруйск", region_id=2))
+    assert not Matcher.matches(item, ad(city="Минск", region_id=7))

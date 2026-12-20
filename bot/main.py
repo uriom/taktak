@@ -124,6 +124,7 @@ async def run() -> None:
             matcher=matcher,
             notifier=notifier,
             poller=poller,
+            client=client,
         )
     finally:
         health.cancel()

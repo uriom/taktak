@@ -112,6 +112,10 @@ class Poller:
     def source_count(self) -> int:
         return len(self._states)
 
+    @property
+    def matcher_size(self) -> int:
+        return self._matcher.size
+
     # ---------- filters / sources ----------
 
     async def refresh_filters(self) -> None:
@@ -313,7 +317,7 @@ class Poller:
         for item in matched:
             if await self._db.claim(item.user_id, ad.ad_id, item.id):
                 self.matched += 1
-                await self._notifier.enqueue(item.user_id, ad, item.id)
+                await self._notifier.enqueue(item.user_id, ad, item.id, item.send_photos)
         return True
 
     # ---------- maintenance ----------

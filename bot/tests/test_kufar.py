@@ -44,6 +44,12 @@ def test_price_formatting():
     assert ad.price_text == "12 345 р."
 
 
+def test_price_with_kopecks():
+    ad = parse_ad({**SAMPLE, "price_byn": "3999"})
+    assert ad is not None
+    assert ad.price_text == "39,99 р."
+
+
 def test_free_price():
     raw = {
         **SAMPLE,
