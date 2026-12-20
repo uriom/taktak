@@ -17,7 +17,7 @@ GET https://api.kufar.by/search-api/v2/search/rendered-paginated
 | `size` | int | Размер страницы |
 | `sort` | string | `lst.d` — по новизне; встречаются `prc.a` / `prc.d` для цены |
 | `cursor` | string | Курсор следующей страницы |
-| `cmp` | int | Фильтр по компаниям |
+| `cmp` | int | `0` — только частные, `1` — только компании (проверено: 439/48/487 при cnd=1) |
 | `dle` | int | `1` — только с доставкой |
 | `halv` | int | `1` — только с рассрочкой |
 | `lang` | string | `ru` / `be` |
