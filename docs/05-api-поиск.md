@@ -99,7 +99,8 @@ GET https://api.kufar.by/search-api/v2/search/rendered-paginated
 | `type` | string | `sell` / `let` / `buy` — тип сделки |
 | `currency` | string | `BYR` |
 | `price_byn`, `price_usd` | string | Цена в копейках |
-| `price_byn` = `"0"` | — | «Договорная»/бесплатно (проверять отдельно) |
+| `price_byn` = `"0"` | — | Бесплатно/даром; в паре с `remuneration_type: "2"` — «Бесплатно». «Договорная» проверяйте отдельно (может быть 0 или отсутствовать) |
+| `remuneration_type` | string | `1` — цена, `2` — бесплатно |
 | `company_ad` | bool | Объявление компании |
 | `is_mine` | bool | Принадлежит текущему пользователю |
 | `phone_hidden` | bool | Телефон скрыт |
@@ -157,11 +158,31 @@ https://yams.kufar.by/api/v1/kufar-ads/images/{id[0:2]}/{id}.jpg?rule=gallery
 
 ## Курсорная пагинация
 
-- `pagination` в ответе содержит данные для следующей страницы; клиент передаёт
-  `cursor`.
+Наблюдаемый объект пагинации:
+
+```json
+"pagination": {
+  "pages": [
+    { "label": "self", "num": 1, "token": null },
+    { "label": "next", "num": 2, "token": "eyJ0IjoiYWJzIiwiZiI6dHJ1ZSwicCI6MiwicGl0IjoiMjk5NjMxODQifQ==" },
+    { "label": "", "num": 3, "token": "eyJ0IjoiYWJzIiwiZiI6dHJ1ZSwicCI6MywicGl0IjoiMjk5NjMxODQifQ==" }
+  ]
+}
+```
+
+- `token` — base64 от JSON `{"t":"abs","f":true,"p":<страница>,"pit":"<id>""}`;
+  передаётся как `cursor`.
 - Номер страницы в URL — не часть API-контракта; на сайте он используется только
   для отображения.
 - Большие `size` (до ~172) применяют для первичной загрузки; на сайте — по 30–43.
+
+## Порядок выдачи и платные позиции
+
+Сортировка `lst.d` («по новизне») **не равна** сортировке по `ad_id`: оплаченные
+услуги (`paid_services.highlight`, `polepos`, VIP) поднимают объявление выше,
+поэтому первым в выдаче может стоять объявление с заметно меньшим `ad_id`.
+При мониторинге «самых новых» ориентируйтесь на `list_time` и максимальный
+`ad_id` по пачке, а не на первый элемент.
 
 ## Практические замечания
 
