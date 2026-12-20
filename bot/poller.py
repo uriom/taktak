@@ -8,16 +8,14 @@
 3. Темп задаёт AdaptiveBudget: он медленно разгоняется, пока нет 429, и сразу
    сбавляет при лимите или 403. Поэтому бот не долбит площадку пачкой
    параллельных запросов и сам находит безопасную скорость.
-4. Интервал каждого источника адаптивный: есть новые объявления — ускоряемся,
-   пусто — замедляемся. Это даёт быструю реакцию там, где жизнь, и тишину там,
-   где ничего не происходит.
+4. Интервал фиксированный — `POLL_INTERVAL_MS` (по умолчанию 1 с). Скорость
+   ограничивает только бюджет: он же и защищает от бана.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
-import random
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -180,7 +178,6 @@ class Poller:
                 logger.exception("poll failed for %s/%s", state.category_id, state.region_id)
 
     async def _poll_once(self, state: SourceState) -> None:
-        started = time.monotonic()
         try:
             result = await self._client.search(
                 state.category_id,
@@ -190,7 +187,6 @@ class Poller:
             )
         except KufarRateLimited as exc:
             self._budget.on_rate_limited(exc.retry_after)
-            state.interval = min(self._max_interval, max(self._min_interval, state.interval * 2))
             state.last_error = "429"
             state.next_at = time.monotonic() + state.interval
             await self._mark_source(state)
@@ -198,14 +194,12 @@ class Poller:
         except KufarForbidden as exc:
             self._budget.on_forbidden()
             state.last_error = "403"
-            state.interval = min(self._max_interval, state.interval * 2)
-            state.next_at = time.monotonic() + self._settings.forbidden_cooldown_s
+            state.next_at = time.monotonic() + state.interval
             await self._mark_source(state)
             logger.error("forbidden for %s/%s: %s", state.category_id, state.region_id, exc)
             return
         except KufarError as exc:
             state.last_error = str(exc)[:120]
-            state.interval = min(self._max_interval, state.interval * 1.5)
             state.next_at = time.monotonic() + state.interval
             await self._mark_source(state)
             return
@@ -214,31 +208,18 @@ class Poller:
         state.polls += 1
         state.last_error = None
 
-        if result.not_modified:
-            state.interval = min(self._max_interval, state.interval * 1.2)
-        else:
+        if not result.not_modified:
             state.etag = result.etag or None
-            new_ads = 0
+            matched = 0
             for ad in result.ads:
                 if await self.handle(ad):
-                    new_ads += 1
-            if new_ads:
+                    matched += 1
+            if matched:
                 state.hits += 1
-                state.interval = max(self._min_interval, state.interval * 0.7)
-            else:
-                state.interval = min(self._max_interval, state.interval * 1.25)
 
-        jitter = random.uniform(0, state.interval * 0.15)
-        state.next_at = max(time.monotonic(), started) + state.interval + jitter
+        # Фиксированный интервал: следующий опрос ровно через interval секунд.
+        state.next_at = time.monotonic() + state.interval
         await self._mark_source(state)
-
-    @property
-    def _min_interval(self) -> float:
-        return self._settings.min_interval_ms / 1000.0
-
-    @property
-    def _max_interval(self) -> float:
-        return self._settings.max_interval_ms / 1000.0
 
     async def _mark_source(self, state: SourceState) -> None:
         try:

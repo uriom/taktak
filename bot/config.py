@@ -70,8 +70,6 @@ class Settings:
     db_path: Path
     whitelist_only: bool
     poll_interval_ms: int
-    min_interval_ms: int
-    max_interval_ms: int
     start_rps: float
     min_rps: float
     max_rps: float
@@ -102,9 +100,7 @@ def load_settings() -> Settings:
         admin_ids=_ids("ADMIN_IDS"),
         db_path=db_path,
         whitelist_only=_bool("WHITELIST_ONLY", True),
-        poll_interval_ms=_int("POLL_INTERVAL_MS", 1000, minimum=100),
-        min_interval_ms=_int("MIN_INTERVAL_MS", 400, minimum=100),
-        max_interval_ms=_int("MAX_INTERVAL_MS", 5000, minimum=500),
+        poll_interval_ms=_int("POLL_INTERVAL_MS", 1000, minimum=200),
         start_rps=_float("START_RPS", 1.0, minimum=0.1),
         min_rps=_float("MIN_RPS", 0.5, minimum=0.1),
         max_rps=_float("MAX_RPS", 3.0, minimum=0.1),

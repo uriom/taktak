@@ -33,8 +33,6 @@ def settings(tmp_path) -> Settings:
         db_path=Path(tmp_path / "test.db"),
         whitelist_only=True,
         poll_interval_ms=1000,
-        min_interval_ms=400,
-        max_interval_ms=5000,
         start_rps=1.0,
         min_rps=0.5,
         max_rps=3.0,
@@ -117,27 +115,25 @@ class FakeClient:
         return SearchResult(self.ads)
 
 
-async def test_interval_speeds_up_on_new_ads_and_slows_when_empty(db, settings):
-    from bot.kufar import SearchResult
+async def test_fixed_interval_does_not_change(db, settings):
+    import time as clock
+
     from bot.poller import SourceState
 
-    matcher = Matcher()
-    matcher.rebuild([])
     poller = Poller(
-        client=FakeClient([make_ad()]), db=db, matcher=matcher,
+        client=FakeClient([make_ad()]), db=db, matcher=Matcher(),
         notifier=FakeNotifier(), settings=settings,
     )
     state = SourceState(row_id=1, category_id="17010", region_id=0, interval=1.0)
 
     await poller._poll_once(state)
-    assert state.interval == pytest.approx(0.7)
+    assert state.interval == 1.0
     assert state.hits == 1
+    assert state.next_at >= clock.monotonic() - 0.1
 
     poller._client = FakeClient([])
     await poller._poll_once(state)
-    assert state.interval == pytest.approx(0.875)
-
-    assert isinstance(SearchResult([]), SearchResult)
+    assert state.interval == 1.0
 
 
 async def test_rate_limit_slows_source_and_budget(db, settings):
@@ -152,6 +148,6 @@ async def test_rate_limit_slows_source_and_budget(db, settings):
 
     await poller._poll_once(state)
     assert state.last_error == "429"
-    assert state.interval == pytest.approx(2.0)
+    assert state.interval == 1.0  # интервал фиксированный
     assert poller.budget.rate == 0.5
     assert poller.budget.cooldown_left > 0
