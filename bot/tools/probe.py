@@ -141,8 +141,11 @@ async def loop(session: aiohttp.ClientSession, params: dict[str, str], seconds: 
     print(f"== опрос {seconds:.0f} c, интервал {low}–{high} c")
     statuses: Counter[int] = Counter()
     latencies: list[float] = []
-    tops: list[str] = []
     errors: list[str] = []
+    seen: set[str] = set()
+    new_ids: list[str] = []
+    page_changes = 0
+    last_ids: set[str] | None = None
     started = time.monotonic()
     index = 0
 
@@ -151,19 +154,29 @@ async def loop(session: aiohttp.ClientSession, params: dict[str, str], seconds: 
         status, payload, elapsed, headers = await fetch(session, params)
         statuses[status] += 1
         latencies.append(elapsed)
+
+        ids: list[str] = []
         top = "?"
         if isinstance(payload, dict):
             ads = payload.get("ads") or []
-            top = str(ads[0].get("ad_id")) if ads else "—"
-            if top not in ("—", "?"):
-                tops.append(top)
+            ids = [str(ad.get("ad_id")) for ad in ads if ad.get("ad_id")]
+            top = ids[0] if ids else "—"
+            current = set(ids)
+            if last_ids is not None and current != last_ids:
+                page_changes += 1
+            last_ids = current
+            fresh = [ad_id for ad_id in ids if ad_id not in seen]
+            new_ids.extend(fresh)
+            seen.update(ids)
         else:
+            fresh = []
             errors.append(f"#{index} status={status} {str(payload)[:120]}")
 
-        print(
-            f"#{index:<3d} t={time.monotonic() - started:6.1f}s status={status:<3d} "
-            f"{elapsed:5.0f} ms top={top} {headers if status != 200 else ''}"
-        )
+        if index % 10 == 1 or fresh or status != 200:
+            print(
+                f"#{index:<3d} t={time.monotonic() - started:6.1f}s status={status:<3d} "
+                f"{elapsed:5.0f} ms top={top} new={len(fresh)} {headers if status != 200 else ''}"
+            )
 
         pause = random.uniform(low, high)
         await asyncio.sleep(max(0.0, pause - elapsed / 1000))
@@ -176,8 +189,9 @@ async def loop(session: aiohttp.ClientSession, params: dict[str, str], seconds: 
             f"задержка: p50={statistics.median(latencies):.0f} ms, "
             f"max={max(latencies):.0f} ms"
         )
-    unique = len(set(tops))
-    print(f"уникальных верхних ad_id: {unique}")
+    print(f"уникальных объявлений в выдаче за прогон: {len(seen)}")
+    print(f"новых объявлений после первого запроса: {len(new_ids)}")
+    print(f"смен страницы (набор ad_id изменился): {page_changes}")
     if errors:
         print("ошибки:")
         for line in errors[:20]:
@@ -185,6 +199,7 @@ async def loop(session: aiohttp.ClientSession, params: dict[str, str], seconds: 
     ok = statuses.get(200, 0)
     if index:
         print(f"доля успешных: {ok / index:.1%}")
+        print(f"средний интервал: {seconds / index:.2f} c")
 
 
 async def main() -> None:
