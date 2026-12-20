@@ -1,0 +1,113 @@
+URL: https://www.kufar.by/l/r~minsk/igry-i-pristavki/bez-posrednikov/q~playstation?ar=v.or%3A26%2C27%2C29%2C28%2C25%2C24%2C23%2C30%2C22&cnd=1&sort=lst.d
+параметры API: {'sort': 'lst.d', 'lang': 'ru', 'size': '10', 'rgn': '7', 'cat': '5040', 'query': 'playstation', 'ar': 'v.or:26,27,29,28,25,24,23,30,22', 'cnd': '1'}
+== проверка параметров
+base     status=200 total=487 ads=10 top=179499664 «Оригинал Геймпад Dualshock v2 / Playstation / ps4 / пс 4 // Гарантия 14 дней» 679 ms {'server': 'openresty'}
+cnd      status=200 total=487 ads=10 top=179499664 «Оригинал Геймпад Dualshock v2 / Playstation / ps4 / пс 4 // Гарантия 14 дней» 359 ms {'server': 'openresty'}
+ar       status=200 total=923 ads=10 top=212664575 «СКИДКИ Подписка Playstation Plus (Ps Plus) Украина» 305 ms {'server': 'openresty'}
+cnd+ar   status=200 total=487 ads=10 top=179499664 «Оригинал Геймпад Dualshock v2 / Playstation / ps4 / пс 4 // Гарантия 14 дней» 214 ms {'server': 'openresty'}
+выбран набор: {'sort': 'lst.d', 'lang': 'ru', 'size': '10', 'rgn': '7', 'cat': '5040', 'query': 'playstation', 'ar': 'v.or:26,27,29,28,25,24,23,30,22', 'cnd': '1'}
+== опрос 150 c, интервал 1.0–2.0 c
+#1   t=   0.2s status=200   216 ms top=179499664 
+#2   t=   1.9s status=200   217 ms top=179499664 
+#3   t=   3.6s status=200   312 ms top=179499664 
+#4   t=   5.3s status=200   208 ms top=179499664 
+#5   t=   6.9s status=200   257 ms top=179499664 
+#6   t=   8.2s status=200   214 ms top=179499664 
+#7   t=   9.6s status=200   226 ms top=179499664 
+#8   t=  10.9s status=200   211 ms top=179499664 
+#9   t=  12.6s status=200   207 ms top=179499664 
+#10  t=  14.4s status=200   207 ms top=179499664 
+#11  t=  15.5s status=200   209 ms top=179499664 
+#12  t=  17.3s status=200   216 ms top=179499664 
+#13  t=  19.2s status=200   219 ms top=179499664 
+#14  t=  20.9s status=200   207 ms top=179499664 
+#15  t=  22.6s status=200   208 ms top=179499664 
+#16  t=  24.4s status=200   207 ms top=179499664 
+#17  t=  26.3s status=200   212 ms top=179499664 
+#18  t=  27.7s status=200   209 ms top=179499664 
+#19  t=  29.3s status=200   209 ms top=179499664 
+#20  t=  31.2s status=200   206 ms top=179499664 
+#21  t=  32.4s status=200   211 ms top=179499664 
+#22  t=  33.7s status=200   281 ms top=179499664 
+#23  t=  34.9s status=200   208 ms top=179499664 
+#24  t=  36.7s status=200   210 ms top=179499664 
+#25  t=  38.7s status=200   321 ms top=179499664 
+#26  t=  40.3s status=200   222 ms top=179499664 
+#27  t=  42.3s status=200   209 ms top=179499664 
+#28  t=  43.6s status=200   215 ms top=179499664 
+#29  t=  45.3s status=200   208 ms top=179499664 
+#30  t=  47.0s status=200   276 ms top=179499664 
+#31  t=  48.1s status=200   260 ms top=179499664 
+#32  t=  49.4s status=200   212 ms top=179499664 
+#33  t=  51.0s status=200   209 ms top=179499664 
+#34  t=  52.2s status=200   211 ms top=179499664 
+#35  t=  53.5s status=200   214 ms top=179499664 
+#36  t=  55.1s status=200   212 ms top=179499664 
+#37  t=  56.7s status=200   210 ms top=179499664 
+#38  t=  58.6s status=200   224 ms top=179499664 
+#39  t=  60.2s status=200   307 ms top=179499664 
+#40  t=  61.1s status=200   212 ms top=179499664 
+#41  t=  62.3s status=200   210 ms top=179499664 
+#42  t=  63.5s status=200   212 ms top=179499664 
+#43  t=  65.2s status=200   472 ms top=179499664 
+#44  t=  66.3s status=200   300 ms top=179499664 
+#45  t=  68.2s status=200   506 ms top=179499664 
+#46  t=  69.1s status=200   206 ms top=179499664 
+#47  t=  70.9s status=200   213 ms top=179499664 
+#48  t=  72.3s status=200   208 ms top=179499664 
+#49  t=  74.1s status=200   209 ms top=179499664 
+#50  t=  75.8s status=200   226 ms top=179499664 
+#51  t=  77.7s status=200   447 ms top=179499664 
+#52  t=  79.2s status=200   212 ms top=179499664 
+#53  t=  80.7s status=200   212 ms top=179499664 
+#54  t=  82.5s status=200   210 ms top=179499664 
+#55  t=  84.1s status=200   208 ms top=179499664 
+#56  t=  86.0s status=200   212 ms top=179499664 
+#57  t=  87.0s status=200   210 ms top=179499664 
+#58  t=  88.8s status=200   227 ms top=179499664 
+#59  t=  90.8s status=200   208 ms top=179499664 
+#60  t=  92.2s status=200   388 ms top=179499664 
+#61  t=  93.4s status=200   209 ms top=179499664 
+#62  t=  95.1s status=200   209 ms top=179499664 
+#63  t=  96.6s status=200   208 ms top=179499664 
+#64  t=  98.5s status=200   212 ms top=179499664 
+#65  t=  99.8s status=200   206 ms top=179499664 
+#66  t= 101.2s status=200   210 ms top=179499664 
+#67  t= 103.1s status=200   218 ms top=179499664 
+#68  t= 104.6s status=200   213 ms top=179499664 
+#69  t= 106.1s status=200   206 ms top=179499664 
+#70  t= 108.1s status=200   211 ms top=179499664 
+#71  t= 109.9s status=200   212 ms top=179499664 
+#72  t= 111.6s status=200   220 ms top=179499664 
+#73  t= 112.7s status=200   211 ms top=179499664 
+#74  t= 113.9s status=200   208 ms top=179499664 
+#75  t= 115.8s status=200   207 ms top=179499664 
+#76  t= 117.1s status=200   210 ms top=179499664 
+#77  t= 119.0s status=200   211 ms top=179499664 
+#78  t= 120.5s status=200   214 ms top=179499664 
+#79  t= 121.9s status=200   210 ms top=179499664 
+#80  t= 123.2s status=200   215 ms top=179499664 
+#81  t= 125.2s status=200   215 ms top=179499664 
+#82  t= 126.6s status=200   357 ms top=179499664 
+#83  t= 127.7s status=200   208 ms top=179499664 
+#84  t= 129.1s status=200   217 ms top=179499664 
+#85  t= 130.3s status=200   211 ms top=179499664 
+#86  t= 131.4s status=200   210 ms top=179499664 
+#87  t= 133.0s status=200   210 ms top=179499664 
+#88  t= 134.6s status=200   212 ms top=179499664 
+#89  t= 136.2s status=200   207 ms top=179499664 
+#90  t= 137.3s status=200   223 ms top=179499664 
+#91  t= 138.7s status=200   208 ms top=179499664 
+#92  t= 140.3s status=200   214 ms top=179499664 
+#93  t= 141.9s status=200   265 ms top=179499664 
+#94  t= 143.8s status=200   217 ms top=179499664 
+#95  t= 145.4s status=200   207 ms top=179499664 
+#96  t= 147.4s status=200   212 ms top=179499664 
+#97  t= 149.0s status=200   318 ms top=179499664 
+
+== итог
+запросов: 97
+статусы: {200: 97}
+задержка: p50=212 ms, max=506 ms
+уникальных верхних ad_id: 1
+доля успешных: 100.0%
