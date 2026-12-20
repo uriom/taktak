@@ -4,3 +4,13 @@ dist-ssr
 *.local
 .DS_Store
 .vite
+
+# bot
+.venv/
+bot/.env
+bot/data/
+bot/logs/
+logs/
+__pycache__/
+.pytest_cache/
+*.pyc
