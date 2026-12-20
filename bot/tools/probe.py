@@ -76,12 +76,17 @@ def parse_listing_url(url: str) -> dict[str, str]:
             params["query"] = segment[2:]
         elif segment in CATEGORY_SLUGS:
             params["cat"] = CATEGORY_SLUGS[segment]
+        elif segment == "bez-posrednikov":
+            # «Без посредников» на сайте = только частные объявления.
+            params["cmp"] = "0"
 
     query = parse_qs(parsed.query)
     if "ar" in query:
         params["ar"] = query["ar"][0]
     if "cnd" in query:
         params["cnd"] = query["cnd"][0]
+    if "cmp" in query:
+        params["cmp"] = query["cmp"][0]
     if "sort" in query:
         params["sort"] = query["sort"][0]
     return params

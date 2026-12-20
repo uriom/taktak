@@ -24,9 +24,10 @@ jobs:
       - name: Probe
         env:
           URL: "https://www.kufar.by/l/r~minsk/igry-i-pristavki/bez-posrednikov/q~playstation?ar=v.or%3A26%2C27%2C29%2C28%2C25%2C24%2C23%2C30%2C22&cnd=1&sort=lst.d"
+          SIZE: "10"
         run: |
           set -o pipefail
-          python bot/tools/probe.py --url "$URL" --seconds 300 --min 1 --max 2 | tee probe-result.txt
+          python bot/tools/probe.py --url "$URL" --seconds 300 --min 1 --max 2 --size "$SIZE" | tee probe-result.txt
       - name: Save result
         if: always()
         run: |
